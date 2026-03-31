@@ -116,3 +116,13 @@ In future, this project can be improved by adding:
 - pandas
 - numpy
 - joblib
+
+Commands to executed: 
+
+- git clone
+- python -m venv venv
+- venv\Scripts\activate
+- pip install -r requirements.txt
+- python train_model.py
+- python app.py
+- http://127.0.0.1:3000
