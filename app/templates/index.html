@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>xG Geographical Zones</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #121633;
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  margin: 28px 0 6px;
+  font-size: 28px;
+}
+
+.subtitle {
+  color: #c8c8d8;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.wrapper {
+  width: 1050px;
+  margin: 0 auto 24px;
+}
+
+.pitch {
+  position: relative;
+  width: 1050px;
+  height: 680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(21, 1fr);
+  grid-template-rows: repeat(17, 1fr);
+  border: 3px solid rgba(255,255,255,0.9);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+
+.cell {
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  font-size: 9px;
+  color: rgba(255,255,255,0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  cursor: pointer;
+}
+
+.low   { background: #2f75a8; }
+.mid1  { background: #2b7f61; }
+.mid2  { background: #8cab29; }
+.mid3  { background: #c87922; }
+.high  { background: #b33a6d; }
+.peak  { background: #b70000; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.halfway {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: rgba(255,255,255,0.95);
+  transform: translateX(-50%);
+}
+
+.center-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 170px;
+  height: 170px;
+  border: 3px solid rgba(255,255,255,0.95);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.center-spot,
+.penalty-spot-left,
+.penalty-spot-right {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 50%;
+}
+
+.center-spot {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.penalty-spot-left {
+  left: 121px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.penalty-spot-right {
+  right: 121px;
+  top: 50%;
+  transform: translate(50%, -50%);
+}
+
+.left-box, .right-box,
+.left-goal-box, .right-goal-box {
+  position: absolute;
+  border: 3px solid rgba(255,255,255,0.95);
+}
+
+.left-box {
+  left: 0;
+  top: 146px;
+  width: 180px;
+  height: 388px;
+}
+
+.right-box {
+  right: 0;
+  top: 146px;
+  width: 180px;
+  height: 388px;
+}
+
+.left-goal-box {
+  left: 0;
+  top: 250px;
+  width: 55px;
+  height: 180px;
+}
+
+.right-goal-box {
+  right: 0;
+  top: 250px;
+  width: 55px;
+  height: 180px;
+}
+
+.zone-label {
+  position: absolute;
+  font-size: 22px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.95);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  pointer-events: none;
+}
+
+.attack {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.95);
+}
+
+.tooltip {
+  position: fixed;
+  display: none;
+  background: rgba(6, 10, 24, 0.95);
+  color: white;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 8px;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,0.15);
+  text-align: left;
+  z-index: 9999;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+}
+
+.panel {
+  width: 1050px;
+  margin: 16px auto 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.card {
+  background: #16324d;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+}
+
+.card strong {
+  color: #fff;
+}
+
+.shot-marker {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.legend {
+  width: 1050px;
+  margin: 0 auto 14px;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 13px;
+  color: #d9d9e8;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  border-radius: 3px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>xG Geographical Zones</h1>
+<div class="subtitle">21 × 17 grid — Attack direction →</div>
+
+<div class="legend">
+  <span><i style="background:#2f75a8"></i>Low xG</span>
+  <span><i style="background:#8cab29"></i>Medium xG</span>
+  <span><i style="background:#c87922"></i>High xG</span>
+  <span><i style="background:#b70000"></i>Very High xG</span>
+</div>
+
+<div class="wrapper">
+  <div class="pitch" id="pitch"></div>
+</div>
+
+<div class="panel">
+  <div class="card">
+    <strong>Total xG:</strong> <span id="totalXg">0.00</span>
+  </div>
+  <div class="card">
+    <strong>Last Shot:</strong> <span id="summary">Hover or click a cell</span>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const pitch = document.getElementById("pitch");
+const tooltip = document.getElementById("tooltip");
+const totalXgEl = document.getElementById("totalXg");
+const summaryEl = document.getElementById("summary");
+
+const GRID_COLS = 21;
+const GRID_ROWS = 17;
+
+const PITCH_LENGTH_M = 105;
+const PITCH_WIDTH_M = 68;
+
+let totalXg = 0;
+
+/* ---------- helpers ---------- */
+function sigmoid(z) {
+  return 1 / (1 + Math.exp(-z));
+}
+
+function getColorClass(x, y) {
+  if (x <= 4) return "low";
+  if (x <= 10) return "mid1";
+  if (x <= 15) return "mid2";
+  if (x <= 17) return "mid3";
+
+  // right-side danger area
+  if ((x >= 18 && x <= 19) && (y >= 5 && y <= 11)) return "peak";
+  if (x >= 18) return "high";
+  return "mid3";
+}
+
+function getZoneLabel(col, row) {
+  // approximate mapping to screenshot-style numbered attacking zones
+  if (col >= 18 && row >= 7 && row <= 10) return "1";
+  if (col >= 16 && col <= 17 && row >= 7 && row <= 10) return "2";
+  if (col >= 18 && row >= 3 && row <= 4) return "3";
+  if (col >= 18 && row >= 13) return "4";
+  if (col >= 17 && row <= 1) return "5";
+  if (col >= 17 && row >= 15) return "6";
+  if (col >= 13 && col <= 14 && row >= 7 && row <= 9) return "7";
+  if (col >= 13 && col <= 14 && row >= 1 && row <= 2) return "8";
+  if (col >= 13 && col <= 14 && row >= 14) return "9";
+  if (col >= 8 && col <= 9 && row >= 7 && row <= 9) return "10";
+  if (col >= 8 && col <= 9 && row >= 1 && row <= 2) return "11";
+  if (col >= 8 && col <= 9 && row >= 14) return "12";
+  if (col >= 2 && col <= 3 && row >= 7 && row <= 9) return "13";
+  if (col >= 1 && col <= 2 && row >= 7 && row <= 9) return "14";
+  return "";
+}
+
+function calculateRealCoordinates(col, row) {
+  const x = ((col + 0.5) / GRID_COLS) * PITCH_LENGTH_M;
+  const y = ((row + 0.5) / GRID_ROWS) * PITCH_WIDTH_M;
+  return { x, y };
+}
+
+function calculateDistance(x, y) {
+  const goalX = 105;
+  const goalY = 34;
+  return Math.sqrt((goalX - x) ** 2 + (goalY - y) ** 2);
+}
+
+function calculateAngle(x, y) {
+  const goalX = 105;
+  const leftPostY = 34 - 3.66;
+  const rightPostY = 34 + 3.66;
+
+  const a = Math.atan2(leftPostY - y, goalX - x);
+  const b = Math.atan2(rightPostY - y, goalX - x);
+  return Math.abs(a - b);
+}
+
+function zoneWeight(col, row) {
+  // more realistic attacking weights near goal and central areas
+  if (col >= 18 && row >= 6 && row <= 10) return 1.45;
+  if (col >= 16 && row >= 6 && row <= 10) return 1.25;
+  if (col >= 15) return 1.10;
+  if (col >= 11) return 1.00;
+  if (col >= 6) return 0.85;
+  return 0.70;
+}
+
+function calculateXg(col, row) {
+  const { x, y } = calculateRealCoordinates(col, row);
+  const distance = calculateDistance(x, y);
+  const angle = calculateAngle(x, y);
+  const weight = zoneWeight(col, row);
+
+  const z = 3.0 - (0.08 * distance) + (1.5 * angle);
+  let xg = sigmoid(z) * weight;
+  xg = Math.max(0, Math.min(0.99, xg));
+
+  return { xg, distance, angle, weight, x, y };
+}
+
+function chanceLabel(xg) {
+  if (xg > 0.60) return "High Chance";
+  if (xg > 0.30) return "Medium Chance";
+  if (xg > 0.10) return "Low Chance";
+  return "Very Low Chance";
+}
+
+function summaryText(xg, distance, angle) {
+  const label = chanceLabel(xg);
+  return `${label} | xG: ${xg.toFixed(2)} | Distance: ${distance.toFixed(2)} m | Angle: ${angle.toFixed(2)} rad`;
+}
+
+function addShotMarker(col, row) {
+  const marker = document.createElement("div");
+  marker.className = "shot-marker";
+
+  const left = ((col + 0.5) / GRID_COLS) * 100;
+  const top = ((row + 0.5) / GRID_ROWS) * 100;
+
+  marker.style.left = `${left}%`;
+  marker.style.top = `${top}%`;
+  pitch.appendChild(marker);
+}
+
+/* ---------- build grid ---------- */
+for (let row = 0; row < GRID_ROWS; row++) {
+  for (let col = 0; col < GRID_COLS; col++) {
+    const cell = document.createElement("div");
+    cell.className = `cell ${getColorClass(col, row)}`;
+    cell.textContent = `${col},${row}`;
+
+    const analytics = calculateXg(col, row);
+
+    cell.addEventListener("mousemove", (e) => {
+      tooltip.style.display = "block";
+      tooltip.style.left = `${e.clientX + 12}px`;
+      tooltip.style.top = `${e.clientY + 12}px`;
+      tooltip.innerHTML = `
+        <strong>Zone (${col},${row})</strong><br>
+        xG: ${analytics.xg.toFixed(2)}<br>
+        Distance: ${analytics.distance.toFixed(2)} m<br>
+        Angle: ${analytics.angle.toFixed(2)} rad<br>
+        Zone weight: ${analytics.weight.toFixed(2)}
+      `;
+    });
+
+    cell.addEventListener("mouseleave", () => {
+      tooltip.style.display = "none";
+    });
+
+    cell.addEventListener("click", () => {
+      totalXg += analytics.xg;
+      totalXgEl.textContent = totalXg.toFixed(2);
+      summaryEl.textContent = summaryText(analytics.xg, analytics.distance, analytics.angle);
+      addShotMarker(col, row);
+    });
+
+    pitch.appendChild(cell);
+  }
+}
+
+/* ---------- overlay ---------- */
+const overlay = document.createElement("div");
+overlay.className = "overlay";
+overlay.innerHTML = `
+  <div class="halfway"></div>
+  <div class="center-circle"></div>
+  <div class="center-spot"></div>
+  <div class="left-box"></div>
+  <div class="right-box"></div>
+  <div class="left-goal-box"></div>
+  <div class="right-goal-box"></div>
+  <div class="penalty-spot-left"></div>
+  <div class="penalty-spot-right"></div>
+
+  <div class="zone-label" style="left:64px; top:378px;">14</div>
+  <div class="zone-label" style="left:144px; top:378px;">13</div>
+  <div class="zone-label" style="left:430px; top:378px;">10</div>
+  <div class="zone-label" style="left:430px; top:96px;">11</div>
+  <div class="zone-label" style="left:430px; top:716px; display:none;">12</div>
+  <div class="zone-label" style="left:430px; top:612px;">12</div>
+
+  <div class="zone-label" style="left:736px; top:378px;">7</div>
+  <div class="zone-label" style="left:736px; top:96px;">8</div>
+  <div class="zone-label" style="left:736px; top:612px;">9</div>
+
+  <div class="zone-label" style="left:930px; top:378px;">1</div>
+  <div class="zone-label" style="left:834px; top:378px;">2</div>
+  <div class="zone-label" style="left:878px; top:190px;">3</div>
+  <div class="zone-label" style="left:878px; top:570px;">4</div>
+  <div class="zone-label" style="left:880px; top:36px;">5</div>
+  <div class="zone-label" style="left:880px; top:620px;">6</div>
+
+  <div class="attack">ATTACK →</div>
+`;
+pitch.appendChild(overlay);
+</script>
+
+</body>
+</html>
